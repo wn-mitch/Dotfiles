@@ -1,0 +1,7 @@
+# Drop Ctrl+Enter from follow-up (keep Ctrl+Q) so the editor can use it for newline
+app.message.followUp: Ctrl+Q
+# Insert a newline on Ctrl+Enter, alongside the defaults
+tui.input.newLine:
+  - Shift+Enter
+  - Ctrl+J
+  - Ctrl+Enter

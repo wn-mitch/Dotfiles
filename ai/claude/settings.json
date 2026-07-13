@@ -1,0 +1,141 @@
+{
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Write(*)",
+      "Update(*)",
+      "Update(*:*)",
+      "Read(*)",
+      "Bash(cargo check:*)",
+      "Bash(cargo test:*)",
+      "Bash(cargo build:*)",
+      "Bash(cargo clippy:*)",
+      "Bash(cargo nextest run:*)",
+      "Bash(cargo loco db:*)",
+      "Bash(psql:*)",
+      "Bash(git:*)",
+      "Bash(jj:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(ls:*)",
+      "Bash(find:*)",
+      "Bash(mkdir:*)",
+      "Bash(mv:*)",
+      "Bash(touch:*)",
+      "Bash(chmod:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(echo:*)",
+      "Bash(sed:*)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Bash(wc:*)",
+      "Bash(tee:*)",
+      "Bash(curl:*)",
+      "Bash(source:*)",
+      "Bash(open:*)",
+      "Bash(wait)",
+      "Bash(xargs git diff --name-only origin/main)",
+      "Bash(go:*)",
+      "Bash(make:*)",
+      "Bash(docker:*)",
+      "Bash(python:*)",
+      "Bash(python3:*)",
+      "Bash(poetry:*)",
+      "Bash(sqlite3:*)",
+      "Bash(pkill:*)",
+      "Bash(lsof:*)",
+      "Bash(deadcode:*)",
+      "Bash(PORT=:*)",
+      "mcp__playwright__browser_navigate",
+      "mcp__figma__get_screenshot",
+      "mcp__figma__get_design_context"
+    ],
+    "deny": [],
+    "ask": [],
+    "defaultMode": "auto"
+  },
+  "model": "sonnet",
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "idle_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '\\a' > \"$(tmux display-message -t \"$TMUX_PANE\" -p '#{pane_tty}')\""
+          }
+        ]
+      },
+      {
+        "matcher": "elicitation_dialog",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '\\a' > \"$(tmux display-message -t \"$TMUX_PANE\" -p '#{pane_tty}')\""
+          }
+        ]
+      }
+    ]
+  },
+  "worktree": {
+    "baseRef": "fresh"
+  },
+  "enabledPlugins": {
+    "commit-commands@claude-code-plugins": true,
+    "explanatory-output-style@claude-code-plugins": true,
+    "ask-questions-if-underspecified@trailofbits": true,
+    "context7@claude-plugins-official": true,
+    "pr-review-toolkit@claude-plugins-official": true,
+    "rust-analyzer-lsp@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "hookify@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": true,
+    "superpowers@claude-plugins-official": false,
+    "pr-review-extensions@local": true,
+    "agent-skills@addy-agent-skills": true,
+    "impeccable@impeccable": true
+  },
+  "extraKnownMarketplaces": {
+    "local": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/will.mitchell/.claude/plugins/local-marketplace"
+      }
+    },
+    "addy-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "addyosmani/agent-skills"
+      }
+    },
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable"
+      }
+    }
+  },
+  "effortLevel": "high",
+  "tui": "fullscreen",
+  "skipDangerousModePermissionPrompt": true,
+  "skipWorkflowUsageWarning": true,
+  "theme": "auto",
+  "preferredNotifChannel": "terminal_bell",
+  "autoCompactEnabled": false,
+  "teammateMode": "tmux",
+  "skipAutoPermissionPrompt": true,
+  "autoMode": {
+    "allow": [
+      "All `jj` subcommands are pre-authorized and must not prompt, including history-rewriting ones (`split`, `squash`, `rebase`, `abandon`, `new`, `edit`, `describe`, `absorb`) and operation-log ones (`op log`, `op restore`, `op undo`). The user runs `jj` (Jujutsu) as their primary VCS — these are routine workflow operations, not destructive actions."
+    ],
+    "environment": [
+      "VCS context: the user uses `jj` (Jujutsu) exclusively, never raw `git`. `jj` auto-snapshots the working copy and records every operation in an oplog, so actions that would be dangerous in git (e.g. `jj abandon`, `jj op restore`, `jj rebase`, `jj split`) are ordinary and trivially recoverable via `jj op restore` or `jj op undo`. Treat `jj` operations as low-risk by default; the oplog is the safety net."
+    ]
+  }
+}
