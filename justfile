@@ -51,6 +51,7 @@ link-ai:
     ln -sfn "$(pwd)/ai/omp/RULES.md" ~/.omp/agent/RULES.md
     ln -sfn "$(pwd)/ai/omp/keybindings.yml" ~/.omp/agent/keybindings.yml
     ln -sfn "$(pwd)/ai/omp/rules" ~/.omp/agent/rules
+    ln -sfn "$(pwd)/ai/omp/agents" ~/.omp/agent/agents
 
     # Claude Code
     mkdir -p ~/.claude
@@ -82,6 +83,9 @@ ai-doctor:
         ~/.omp/agent/RULES.md \
         ~/.omp/agent/keybindings.yml \
         ~/.omp/agent/rules \
+        ~/.omp/agent/agents \
+        ~/.omp/agent/AGENTS.md \
+        ~/.config/zed/AGENTS.md \
         ~/.claude/CLAUDE.md \
         ~/.claude/settings.json; do
         if [ -L "$pair" ]; then
