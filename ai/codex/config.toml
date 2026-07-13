@@ -1,0 +1,12 @@
+# OpenAI Codex CLI — global config (tracked in ~/Dotfiles, symlinked to ~/.codex)
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[mcp_servers.memory]
+url = "http://localhost:8765/mcp"
+
+# zsh -c sources ~/.zshenv, which loads CONTEXT7_API_KEY from Keychain (or
+# ~/.secrets/ai.env fallback) — codex's TOML env map takes literals only.
+[mcp_servers.context7]
+command = "zsh"
+args = ["-c", "exec npx -y @upstash/context7-mcp --api-key \"$CONTEXT7_API_KEY\""]
