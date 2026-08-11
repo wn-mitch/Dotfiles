@@ -1,0 +1,231 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+umask 077
+
+script_dir="${0:A:h}"
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT
+
+die() { print -u2 -- "$*"; exit 1; }
+
+choose_env_file() {
+  if [[ -n "${SPOTIFY_ENV_FILE:-}" ]]; then
+    env_file="$SPOTIFY_ENV_FILE"
+  elif [[ -f .env ]]; then
+    env_file="$PWD/.env"
+  else
+    env_file="$HOME/.env"
+  fi
+  [[ -f "$env_file" ]] || die "Credential file not found: $env_file"
+  set -a
+  source "$env_file"
+  set +a
+}
+
+require_client() {
+  : "${SPOTIFY_CLIENT_ID:?Set SPOTIFY_CLIENT_ID in $env_file}"
+  : "${SPOTIFY_CLIENT_SECRET:?Set SPOTIFY_CLIENT_SECRET in $env_file}"
+}
+
+update_tokens() {
+  local access="$1" refresh="${2:-}" env_tmp="$tmp_dir/env"
+  SPOTIFY_ACCESS_TOKEN="$access" SPOTIFY_REFRESH_TOKEN="$refresh" awk '
+  BEGIN { a=0; r=0 }
+  /^SPOTIFY_ACCESS_TOKEN=/ { print "SPOTIFY_ACCESS_TOKEN=" ENVIRON["SPOTIFY_ACCESS_TOKEN"]; a=1; next }
+  /^SPOTIFY_REFRESH_TOKEN=/ {
+    if (ENVIRON["SPOTIFY_REFRESH_TOKEN"] != "") print "SPOTIFY_REFRESH_TOKEN=" ENVIRON["SPOTIFY_REFRESH_TOKEN"]
+    else print $0
+    r=1; next
+  }
+  { print }
+  END {
+    if (!a) print "SPOTIFY_ACCESS_TOKEN=" ENVIRON["SPOTIFY_ACCESS_TOKEN"]
+    if (!r && ENVIRON["SPOTIFY_REFRESH_TOKEN"] != "") print "SPOTIFY_REFRESH_TOKEN=" ENVIRON["SPOTIFY_REFRESH_TOKEN"]
+  }' "$env_file" > "$env_tmp"
+  chmod 600 "$env_tmp"
+  mv "$env_tmp" "$env_file"
+  SPOTIFY_ACCESS_TOKEN="$access"
+  [[ -n "$refresh" ]] && SPOTIFY_REFRESH_TOKEN="$refresh"
+  export SPOTIFY_ACCESS_TOKEN SPOTIFY_REFRESH_TOKEN
+}
+
+refresh_access() {
+  require_client
+  [[ -n "${SPOTIFY_REFRESH_TOKEN:-}" ]] || die "No refresh token; run: $script_dir/spotify-playlists authorize"
+  local response="$tmp_dir/refresh.json" http_status
+  http_status="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+    --request POST \
+    --user "$SPOTIFY_CLIENT_ID:$SPOTIFY_CLIENT_SECRET" \
+    --header 'Content-Type: application/x-www-form-urlencoded' \
+    --data-urlencode 'grant_type=refresh_token' \
+    --data-urlencode "refresh_token=$SPOTIFY_REFRESH_TOKEN" \
+    https://accounts.spotify.com/api/token)"
+  if [[ "$http_status" != 200 ]]; then
+    jq '{error, error_description}' "$response" >&2 || true
+    die "Spotify token refresh failed with HTTP $http_status; reauthorize"
+  fi
+  local access refresh
+  access="$(jq -er '.access_token' "$response")"
+  refresh="$(jq -r '.refresh_token // empty' "$response")"
+  update_tokens "$access" "$refresh"
+}
+
+ensure_token() {
+  [[ -n "${SPOTIFY_ACCESS_TOKEN:-}" ]] || refresh_access
+}
+
+request() {
+  local method="$1" url="$2" body="${3:-}" response="$tmp_dir/response.json" http_status
+  ensure_token
+  local -a args=(--silent --show-error --output "$response" --write-out '%{http_code}' --request "$method" --header "Authorization: Bearer $SPOTIFY_ACCESS_TOKEN")
+  if [[ -n "$body" ]]; then
+    args+=(--header 'Content-Type: application/json' --data-binary "@$body")
+  fi
+  http_status="$(curl "${args[@]}" "$url")"
+  if [[ "$http_status" == 401 && -n "${SPOTIFY_REFRESH_TOKEN:-}" ]]; then
+    refresh_access
+    args=(--silent --show-error --output "$response" --write-out '%{http_code}' --request "$method" --header "Authorization: Bearer $SPOTIFY_ACCESS_TOKEN")
+    [[ -n "$body" ]] && args+=(--header 'Content-Type: application/json' --data-binary "@$body")
+    http_status="$(curl "${args[@]}" "$url")"
+  fi
+  if [[ "$http_status" -lt 200 || "$http_status" -ge 300 ]]; then
+    jq '{error}' "$response" >&2 || true
+    die "Spotify API request failed with HTTP $http_status"
+  fi
+  print -r -- "$response"
+}
+
+playlist_id() {
+  local value="$1"
+  value="${value%%\?*}"
+  value="${value%/}"
+  value="${value##*/}"
+  value="${value##*:}"
+  [[ "$value" =~ '^[[:alnum:]]+$' ]] || die "Invalid playlist ID, URI, or URL"
+  print -r -- "$value"
+}
+
+cmd_authorize() {
+  choose_env_file
+  require_client
+  local redirect="${SPOTIFY_REDIRECT_URI:-http://127.0.0.1:8888/callback}" state url
+  state="$(openssl rand -hex 16)"
+  print -rn -- "$state" > "$env_file.spotify-oauth-state"
+  url="$(jq -rn --arg client_id "$SPOTIFY_CLIENT_ID" --arg redirect "$redirect" --arg state "$state" '
+    "https://accounts.spotify.com/authorize?response_type=code&client_id=\($client_id|@uri)&redirect_uri=\($redirect|@uri)&state=\($state|@uri)&scope=\("playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private"|@uri)&show_dialog=true"')"
+  open "$url"
+  print 'Approve access in Spotify, then run the exchange command.'
+}
+
+cmd_exchange() {
+  choose_env_file
+  require_client
+  local state_file="$env_file.spotify-oauth-state" expected callback query code='' returned_state='' pair key value
+  [[ -f "$state_file" ]] || die 'Run authorize first'
+  expected="$(<"$state_file")"
+  read -rs "callback?Paste the complete callback URL, then press Enter: "
+  print
+  query="${callback#*\?}"
+  for pair in "${(@s:&:)query}"; do
+    key="${pair%%=*}"; value="${pair#*=}"
+    [[ "$key" == code ]] && code="$value"
+    [[ "$key" == state ]] && returned_state="$value"
+  done
+  [[ -n "$code" ]] || die 'Callback URL has no authorization code'
+  [[ "$returned_state" == "$expected" ]] || die 'OAuth state mismatch; authorize again'
+  local redirect="${SPOTIFY_REDIRECT_URI:-http://127.0.0.1:8888/callback}" response="$tmp_dir/exchange.json" http_status access refresh
+  http_status="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+    --request POST --user "$SPOTIFY_CLIENT_ID:$SPOTIFY_CLIENT_SECRET" \
+    --header 'Content-Type: application/x-www-form-urlencoded' \
+    --data-urlencode 'grant_type=authorization_code' \
+    --data-urlencode "code=$code" --data-urlencode "redirect_uri=$redirect" \
+    https://accounts.spotify.com/api/token)"
+  [[ "$http_status" == 200 ]] || { jq '{error,error_description}' "$response" >&2 || true; die "Token exchange failed with HTTP $http_status"; }
+  access="$(jq -er '.access_token' "$response")"
+  refresh="$(jq -er '.refresh_token' "$response")"
+  update_tokens "$access" "$refresh"
+  rm -f "$state_file"
+  print 'Spotify authorization saved privately.'
+}
+
+cmd_playlist() {
+  choose_env_file
+  local id="$(playlist_id "$1")" meta page next pages="$tmp_dir/pages.jsonl" meta_copy="$tmp_dir/playlist.json"
+  meta="$(request GET "https://api.spotify.com/v1/playlists/$id?fields=id,name,description,public,collaborative,owner(id,display_name),snapshot_id,external_urls")"
+  cp "$meta" "$meta_copy"
+  next="https://api.spotify.com/v1/playlists/$id/items?limit=50&offset=0&additional_types=track%2Cepisode&fields=href%2Climit%2Cnext%2Coffset%2Ctotal%2Citems(added_at%2Cis_local%2Citem(id%2Cname%2Ctype%2Curi%2Cduration_ms%2Cexplicit%2Cartists(id%2Cname%2Curi)%2Calbum(id%2Cname%2Curi)))"
+  : > "$pages"
+  while [[ -n "$next" ]]; do
+    page="$(request GET "$next")"
+    jq -c . "$page" >> "$pages"
+    next="$(jq -r '.next // empty' "$page")"
+  done
+  jq -s --slurpfile playlist "$meta_copy" '
+    {playlist:$playlist[0],total:(.[0].total // 0),items:[.[].items[]]}
+    | . + {complete:((.items|length) == .total)}' "$pages"
+}
+
+cmd_search() {
+  choose_env_file
+  local query="$1" limit="${2:-10}" response
+  [[ "$limit" == <1-10> ]] || die 'Search limit must be 1-10'
+  local encoded="$(jq -rn --arg q "$query" '$q|@uri')"
+  response="$(request GET "https://api.spotify.com/v1/search?q=$encoded&type=track&limit=$limit")"
+  jq '{query:$q,tracks:[.tracks.items[]|{id,name,uri,duration_ms,explicit,track_number,external_ids,artists:[.artists[]|{id,name,uri}],album:{id:.album.id,name:.album.name,uri:.album.uri,release_date:.album.release_date,release_date_precision:.album.release_date_precision}}]}' --arg q "$query" "$response"
+}
+
+cmd_add() {
+  choose_env_file
+  local id="$(playlist_id "$1")"; shift
+  local confirmed=0 uri
+  local -a uris=()
+  for uri in "$@"; do
+    if [[ "$uri" == --confirm ]]; then confirmed=1
+    else [[ "$uri" == spotify:track:* ]] || die "Invalid track URI: $uri"; uris+=("$uri")
+    fi
+  done
+  (( confirmed )) || die 'Refusing playlist mutation without --confirm'
+  (( ${#uris[@]} > 0 )) || die 'No track URIs supplied'
+  (( ${#uris[@]} <= 100 )) || die 'Refusing more than 100 additions in one confirmed operation'
+  local duplicates before="$tmp_dir/before.json" after="$tmp_dir/after.json" uri_count before_total after_total
+  duplicates="$(printf '%s\n' "${uris[@]}" | sort | uniq -d)"
+  [[ -z "$duplicates" ]] || die 'Refusing duplicate URIs in proposed additions'
+  cmd_playlist "$id" > "$before"
+  before_total="$(jq -er '.total' "$before")"
+  uri_count="$(jq -r '.items | length' "$before")"
+  [[ "$uri_count" == "$before_total" ]] || die "Playlist preflight incomplete: returned $uri_count of $before_total items"
+  for uri in "${uris[@]}"; do
+    jq -e --arg uri "$uri" '[.items[].item.uri] | index($uri) == null' "$before" >/dev/null \
+      || die "Refusing URI already present in playlist: $uri"
+  done
+  local body="$tmp_dir/add.json" response snapshot
+  printf '%s\n' "${uris[@]}" | jq -Rsc '{uris:(split("\n")|map(select(length>0)))}' > "$body"
+  response="$(request POST "https://api.spotify.com/v1/playlists/$id/items" "$body")"
+  snapshot="$(jq -r '.snapshot_id' "$response")"
+  cmd_playlist "$id" > "$after"
+  after_total="$(jq -er '.total' "$after")"
+  uri_count="$(jq -r '.items | length' "$after")"
+  [[ "$uri_count" == "$after_total" ]] || die "Playlist verification incomplete: returned $uri_count of $after_total items"
+  [[ "$after_total" == $((before_total + ${#uris[@]})) ]] || die "Post-write total mismatch: expected $((before_total + ${#uris[@]})), received $after_total"
+  for uri in "${uris[@]}"; do
+    jq -e --arg uri "$uri" '[.items[].item.uri] | index($uri) != null' "$after" >/dev/null \
+      || die "Post-write verification missing URI: $uri"
+  done
+  jq -n --arg playlist_id "$id" --arg snapshot_id "$snapshot" --argjson added "${#uris[@]}" --argjson total_before "$before_total" --argjson total_after "$after_total" \
+    '{playlist_id:$playlist_id,added:$added,total_before:$total_before,total_after:$total_after,snapshot_id:$snapshot_id,verified:true}'
+}
+
+usage() {
+  print -u2 'Usage: spotify-playlists authorize | exchange | playlist ID | search QUERY [LIMIT] | add ID URI... --confirm'
+  exit 2
+}
+
+command="${1:-}"; [[ -n "$command" ]] || usage; shift
+case "$command" in
+  authorize) cmd_authorize "$@" ;;
+  exchange) cmd_exchange "$@" ;;
+  playlist) (( $# == 1 )) || usage; cmd_playlist "$1" ;;
+  search) (( $# >= 1 && $# <= 2 )) || usage; cmd_search "$@" ;;
+  add) (( $# >= 2 )) || usage; cmd_add "$@" ;;
+  *) usage ;;
+esac

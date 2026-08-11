@@ -58,8 +58,47 @@
     "ask": [],
     "defaultMode": "auto"
   },
-  "model": "sonnet",
+  "model": "opus",
+  "enabledMcpjsonServers": [
+    "signoz"
+  ],
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Edit|Write|MultiEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v node >/dev/null 2>&1 && [ -r \"$HOME/.local/share/agent-guards/claude.mjs\" ]; then node \"$HOME/.local/share/agent-guards/claude.mjs\" || printf '%s\\n' 'Agent guards unavailable; continuing without warnings.' >&2; else printf '%s\\n' 'Agent guards unavailable; continuing without warnings.' >&2; fi; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(Edit|Write|MultiEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v node >/dev/null 2>&1 && [ -r \"$HOME/.local/share/agent-guards/claude.mjs\" ]; then node \"$HOME/.local/share/agent-guards/claude.mjs\" || printf '%s\\n' 'Agent guards unavailable; continuing without warnings.' >&2; else printf '%s\\n' 'Agent guards unavailable; continuing without warnings.' >&2; fi; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "^(Edit|Write|MultiEdit|Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v node >/dev/null 2>&1 && [ -r \"$HOME/.local/share/agent-guards/claude.mjs\" ]; then node \"$HOME/.local/share/agent-guards/claude.mjs\" || printf '%s\\n' 'Agent guards unavailable; continuing without warnings.' >&2; else printf '%s\\n' 'Agent guards unavailable; continuing without warnings.' >&2; fi; exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "Notification": [
       {
         "matcher": "idle_prompt",
@@ -86,7 +125,6 @@
   },
   "enabledPlugins": {
     "commit-commands@claude-code-plugins": true,
-    "explanatory-output-style@claude-code-plugins": true,
     "ask-questions-if-underspecified@trailofbits": true,
     "context7@claude-plugins-official": true,
     "pr-review-toolkit@claude-plugins-official": true,
@@ -117,13 +155,22 @@
       }
     }
   },
-  "effortLevel": "high",
+  "feedbackDrafts": "off",
+  "effortLevel": "medium",
+  "modelSettings": {
+    "claude-opus-5": {
+      "effortLevel": "low"
+    },
+    "claude-opus-5-5": {
+      "autoCompactWindow": 500000
+    }
+  },
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
   "skipWorkflowUsageWarning": true,
   "theme": "auto",
   "preferredNotifChannel": "terminal_bell",
-  "autoCompactEnabled": false,
+  "autoCompactEnabled": true,
   "teammateMode": "tmux",
   "skipAutoPermissionPrompt": true,
   "autoMode": {

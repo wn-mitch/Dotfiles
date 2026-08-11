@@ -1,2 +1,4 @@
 .DS_Store
 .jj/
+maintenance/__pycache__/
+ai/omp/config.yml.lock

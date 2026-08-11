@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spotify Playlists"
+  short_description: "Query, search, and extend Spotify playlists"
+  default_prompt: "Use $spotify-playlists to inspect this playlist and propose exact tracks to add."

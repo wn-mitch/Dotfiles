@@ -1,0 +1,13 @@
+providers:
+  experiential:
+    baseUrl: https://api.experientiallabs.ai/v1
+    apiKey: '!set -a; . "$HOME/tricky/.dev.vars"; set +a; printf %s "${EXPLABS_API_KEY:?EXPLABS_API_KEY is unset in ~/tricky/.dev.vars; create one under Settings -> API keys.}"'
+    api: openai-completions
+    authHeader: true
+    models:
+      - id: gpt-6-astra
+        name: GPT-6-Astra (Experiential)
+        reasoning: true
+        input: [text, image]
+        contextWindow: 272000
+        maxTokens: 128000

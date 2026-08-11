@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: papercut <model> <message>
+
+Append a concise, repository-local friction report to PAPERCUTS.md.
+Run from inside a jj-managed repository.
+EOF
+}
+
+if [[ $# -eq 1 && $1 == "--help" ]]; then
+    usage
+    exit 0
+fi
+
+if [[ $# -ne 2 || -z $1 || -z $2 ]]; then
+    usage >&2
+    exit 64
+fi
+
+if ! repo_root=$(jj root 2>/dev/null); then
+    printf 'papercut: not inside a jj-managed repository\n' >&2
+    exit 69
+fi
+
+model=$1
+message=$2
+log="$repo_root/PAPERCUTS.md"
+lock="$repo_root/.papercuts.lock"
+
+while ! mkdir "$lock" 2>/dev/null; do
+    sleep 0.05
+done
+trap 'rmdir "$lock"' EXIT
+
+if [[ ! -e $log ]]; then
+    printf '# Papercuts\n\nSmall repository frictions recorded while doing real work.\n' >"$log"
+fi
+
+printf '\n## %s — %s\n\n%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$model" "$message" >>"$log"
+printf 'Logged: %s\n' "$log"

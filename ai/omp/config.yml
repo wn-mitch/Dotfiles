@@ -1,46 +1,53 @@
-providers: 
-  webSearch: anthropic
-symbolPreset: nerd
-theme: 
-  dark: titanium
-setupVersion: 1
-modelRoles: 
-  default: anthropic/claude-opus-4-8
-  smol: anthropic/claude-sonnet-5
-  plan: anthropic/claude-opus-4-8
-memory: 
-  backend: mnemopi
-display: 
-  showTokenUsage: true
-doubleEscapeAction: tree
-power: 
-  sleepPrevention: idle
-features: 
-  unexpectedStopDetection: true
-compaction: 
-  handoffSaveToDisk: true
-  strategy: handoff
-autolearn: 
-  enabled: true
-inspect_image: 
-  enabled: true
-github: 
-  enabled: true
-mcp: 
-  discoveryMode: true
-  notifications: true
-bashInterceptor: 
-  enabled: true
-bash: 
-  autoBackground: 
+modelRoles:
+  task: gpt-5.6-terra:medium
+  plan: openai-codex/gpt-5.6-terra
+  commit: openai-codex/gpt-5.5:auto
+  vision: openai-codex/gpt-5.6-terra
+  smol: deepseek/deepseek-v4-flash
+  default: openai-codex/gpt-6.2-sol
+  luna: openai-codex/gpt-5.6-luna:auto
+  sol: openai-codex/gpt-5.6-sol:auto
+  terra: openai-codex/gpt-5.6-terra:auto
+  astra: openai-codex/gpt-6-astra:auto
+  designer: openai-codex/gpt-6-astra
+  tiny: openai-codex/gpt-5.6-luna:auto
+  deepseek-fast: deepseek/deepseek-v4-flash:high
+  deepseek: deepseek/deepseek-v4-pro:high
+  slow: openai-codex/gpt-6.2-astra
+retry:
+  modelFallback: true
+  fallbackRevertPolicy: cooldown-expiry
+  usageAwareFallback: true
+  usageReservePolicy: confirm
+  fallbackChains: {}
+enabledProviders:
+  - claude-plugins
+setupVersion: 3
+theme:
+  dark: titanium-contrast
+dev:
+  autoqaConsent: granted
+defaultThinkingLevel: auto
+task:
+  isolation:
     enabled: true
-advisor: 
-  enabled: true
-disabledExtensions: 
-  []
-disabledProviders: 
-  []
-completion: 
-  notify: "on"
-ask: 
-  notify: "on"
+  agentModelOverrides:
+    astra: openai-codex/gpt-6-astra
+    deepseek: deepseek/deepseek-v4-flash
+    designer: openai-codex/gpt-6-astra
+    luna: openai-codex/gpt-5.6-luna
+    reviewer: openai-codex/gpt-5.6-sol
+    scout: openai-codex/gpt-5.6-luna
+    sol: openai-codex/gpt-5.6-sol
+    sonic: openai-codex/gpt-5.6-luna
+    task: openai-codex/gpt-5.6-terra
+isolation:
+  backend: auto
+tools:
+  speculativeExecution:
+    enabled: true
+codexResets:
+  autoRedeem5h: "no"
+  autoRedeemWeekly: "no"
+update:
+  auto: false

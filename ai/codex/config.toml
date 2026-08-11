@@ -3,35 +3,45 @@ approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 
 notify = ["/Users/will.mitchell/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
+model = "gpt-6-astra"
+model_reasoning_effort = "medium"
+approvals_reviewer = "user"
+service_tier = "default"
+personality = "pragmatic"
+web_search = "live"
 
 [mcp_servers.memory]
 url = "http://localhost:8765/mcp"
 
-# zsh -c sources ~/.zshenv, which loads CONTEXT7_API_KEY from Keychain (or
-# ~/.secrets/ai.env fallback) — codex's TOML env map takes literals only.
+[mcp_servers.memory.tools.memory_search]
+approval_mode = "approve"
+
 [mcp_servers.context7]
 command = "zsh"
-args = ["-c", "exec npx -y @upstash/context7-mcp --api-key \"$CONTEXT7_API_KEY\""]
+args = ["-c", 'exec npx -y @upstash/context7-mcp --api-key "$CONTEXT7_API_KEY"']
 
 [mcp_servers.node_repl]
-args = []
 command = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"
-startup_timeout_sec = 120
+env_vars = ["BROWSER_USE_ACCESS_EXECUTOR_ID", "BROWSER_USE_ACCESS_PIPE_PATH", "BROWSER_USE_ACCESS_VERIFYING_IDENTITY", "CODEX_APP_RUNTIME_CLI_PATH"]
+startup_timeout_sec = 120.0
 
 [mcp_servers.node_repl.env]
+BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab,mcpapps"
+BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
+BROWSER_USE_CODEX_APP_VERSION = "26.1120.50957"
+BROWSER_USE_TINYSKY_ENABLED = "1"
+CODEX_CLI_PATH = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+CODEX_HOME = "/Users/will.mitchell/.codex"
+NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
+NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
+NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE = ""
+NODE_REPL_LAZY_TRUSTED_WORKER = "0"
 NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = "1000"
 NODE_REPL_NODE_MODULE_DIRS = "/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules"
 NODE_REPL_NODE_PATH = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node"
-NODE_REPL_TRUSTED_CODE_PATHS = "/Users/will.mitchell/.codex"
-CODEX_HOME = "/Users/will.mitchell/.codex"
-NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "6d25aa7656feac858f3a3bdaea5bcbab0dbfd426c9de8e6931ce90c399ee8e4f,e2cad16d8d9f60f09c9f0951ec7dfdd9e8f59dedd06045c0b6827dc8fa8322f0"
-BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab"
-NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = "Control the in-app browser in conjunction with the Browser Plugin."
-NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = "Control the Chrome browser in conjunction with the Chrome Plugin. Prefer this method of controlling Chrome over alternatives (such as Computer Use) unless the user explicitly mentions an alternative."
-NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE = "Control desktop apps on macOS through Computer Use."
-BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
-BROWSER_USE_CODEX_APP_VERSION = "26.707.62119"
-CODEX_CLI_PATH = "/Applications/ChatGPT.app/Contents/Resources/codex"
+NODE_REPL_TRUSTED_CODE_PATHS = "/Users/will.mitchell/.codex:/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/will.mitchell/.codex/plugins/cache/openai-bundled/browser/26.1120.50957/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
+SKY_CUA_SERVICE_PATH = "/Users/will.mitchell/.codex/computer-use/Codex Computer Use.app"
 
 [mcp_servers.computer-use]
 command = "./Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient"
@@ -39,21 +49,16 @@ args = ["mcp"]
 cwd = "."
 enabled = false
 
+[mcp_servers.juice]
+url = "https://api.tryjuice.ai/mcp"
+
 [marketplaces.openai-bundled]
-last_updated = "2026-07-13T16:12:00Z"
 source_type = "local"
 source = "/Users/will.mitchell/.codex/.tmp/bundled-marketplaces/openai-bundled"
 
 [marketplaces.openai-primary-runtime]
-last_updated = "2026-07-13T16:03:35Z"
 source_type = "local"
 source = "/Users/will.mitchell/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
-
-[plugins."visualize@openai-bundled"]
-enabled = true
-
-[plugins."browser@openai-bundled"]
-enabled = true
 
 [plugins."google-calendar@openai-curated"]
 enabled = true
@@ -76,18 +81,343 @@ enabled = true
 [plugins."template-creator@openai-primary-runtime"]
 enabled = true
 
-[plugins."sites@openai-bundled"]
+[plugins."visualize@openai-bundled"]
+enabled = true
+
+[plugins."browser@openai-bundled"]
+enabled = true
+
+[plugins."computer-use@openai-bundled"]
+enabled = true
+
+[plugins."codex-app-tools@openai-bundled"]
+enabled = true
+
+[plugins."chrome@openai-bundled"]
+enabled = true
+
+[plugins."unified-computer-use@openai-bundled"]
+enabled = true
+
+[plugins."messages@openai-bundled"]
 enabled = true
 
 [features]
 js_repl = false
+memories = false
+chronicle = false
 
 [desktop]
-conversationDetailMode = "STEPS_COMMANDS"
-ambient-suggestions-enabled = true
+conversationDetailMode = "STEPS_PROSE"
+ambient-suggestions-enabled = false
+usePointerCursors = true
+selected-avatar-id = "hoots"
+avatar-overlay-mascot-width-px = 80
+preventSleepWhileRunning = true
+open-link-in-target-preference = "external-browser"
+agent-usage-reset-enabled = true
+code-review-sidebar-layout = "compact"
+code-review-local-instructions = "I care greatly about front-end performance and feel. Review this whole stack"
+migratedFollowUpQueueToSteer = true
+
+[desktop.open-in-target-preferences]
+global = "zed"
+
+[desktop.open-in-target-preferences.perPath]
+"/Users/will.mitchell/Documents/Codex/2026-08-10/referenced-chatgpt-conversation-this-is-an-3" = "zed"
 
 [projects."/Users/will.mitchell/clowder"]
 trust_level = "trusted"
 
 [projects."/Users/will.mitchell/Documents/Codex/2026-07-13/referenced-chatgpt-conversation-this-is-untrusted"]
 trust_level = "trusted"
+
+[projects."/Users/will.mitchell/mahjong-engine"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/40kdc-data"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-07-28/doe"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-04/trajan-valoris-painted-1-blade-champs"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-04/try"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-04/usin"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-04/i-ne"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-04/the-statement-a-computer-autonomously-wrote"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-04/gigan-therapod-enthusiast-gigansprogress-bsky-social"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-05/users-will-mitchell-40kdc-dsl-private"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-05/ide"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/family-hub"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-06/ma"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-06/computer-plugin-computer-use-openai-bundled"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-06/computer-plugin-computer-use-openai-bundled-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-07/l"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-07/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-07/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-07/referenced-chatgpt-conversation-this-is-an-3"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-10/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-10/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-10/referenced-chatgpt-conversation-this-is-an-3"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-10/referenced-chatgpt-conversation-this-is-an-4"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-10/i-n"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/.codex/.chatgpt-projects/g-p-6a7a15e3fec48191bfd0bbfda6d8cc87"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-10/use"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-10/use-the-spotify-mcp-to-generate"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-10/use-the-spotify-mcp-to-generate-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-11/ad"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-11/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-11/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-11/control-omnifocus-4-and-the-authenticated"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-11/matchmaking-client-in-nyc-32-finance"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-12/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-12/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/.codex/.chatgpt-projects/g-p-6a7b77d5a320819193ffc0493d7b530d"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-12/cont"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-12/i"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-13/updat"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-13/run"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/.codex/.chatgpt-projects/g-p-6a7c6b2157a88191a32cfae4f0f89258"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-14/i-n"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-14/https-alz-journals-onlinelibrary-wiley-com"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/drowned-works"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-24/can-you-drive-the-pile-of"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-24/can-you-drive-the-pile-of-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-25/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-31/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-31/https-github-com-wn-mitch-dcc"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-31/the-abbot-of-unreason-a-returned"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-31/https-experiment-8-instruments-feature-buckets"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-31/breaking911-clashreport-disclosetv-kahlissee-leadingreport-newswire"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-31/https-app-notion-com-p-2026"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-08-31/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-01/files-pasted-by-the-user-this"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-01/files-pasted-by-the-user-this-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-01/files-pasted-by-the-user-this-3"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-01/https-bsky-app-profile-jcorvinus-bsky"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-01/1-blue-rose3-46-pm-i"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-01/new-chat"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-01/we-x20"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-02/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-03/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/tricky"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/reservist"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-04/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-05/you-are-evaluating-shadowboxing-xyz-for"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-05/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-05/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-06/github-plugin-github-openai-curated-remote"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-07/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-07/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-08/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-08/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-12/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-14/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-14/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-15/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-16/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-21/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-25/referenced-chatgpt-conversation-this-is-an"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-25/referenced-chatgpt-conversation-this-is-an-2"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-09-25/paths-for-the-garibaldi-textures-all"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/Documents/Codex/2026-10-02/task"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/critpusher"]
+trust_level = "trusted"
+
+[projects."/Users/will.mitchell/one-sixty-two"]
+trust_level = "trusted"
+
+[shell_environment_policy.set]
+NODE_REPL_TRUSTED_BROWSER_CLIENT_SHA256S = "9230e2bd8b24b7ac7a0ba6774c64bf0d78ecdabbdd91d0ed627b02a587bae2df"
+
+[memories]
+generate_memories = false
+use_memories = false
+disable_on_external_context = true
+
+[sandbox_workspace_write]
+network_access = true
+
+[browser_use.origins."https://discord.com"]
+access = "allow"
+
+[browser_use.origins."https://discord.gg"]
+access = "allow"
+
+[browser_use.origins."https://backerkit.com"]
+access = "allow"
+
+[browser_use.origins."https://drive.google.com"]
+access = "allow"
+
+[browser_use.origins."https://www.backerkit.com"]
+access = "allow"
+
+[browser_use.origins."https://*.backerkit.com"]
+access = "allow"
+
+[browser_use.origins."https://localhost:5173"]
+access = "allow"

@@ -1,0 +1,9 @@
+[build]
+rustc-wrapper = "sccache"
+# Prefer bounded shared caching over per-workspace incremental artifacts.
+incremental = false
+
+# sccache shared cache across parallel session workspaces.
+# SCCACHE_CACHE_SIZE controls the on-disk cap; bump if hit rate degrades.
+[env]
+SCCACHE_CACHE_SIZE = "40G"

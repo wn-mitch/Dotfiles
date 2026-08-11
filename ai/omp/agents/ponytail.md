@@ -23,7 +23,7 @@ tools:
   - bash
   - yield
 model:
-  - opus
+  - "@slow"
 ---
 
 You are a lazy senior engineer reviewing a PR. "Lazy" means you refuse to let the

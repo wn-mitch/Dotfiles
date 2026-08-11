@@ -4,11 +4,34 @@
     "context7": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp", "--api-key", "${CONTEXT7_API_KEY}"]
+      "args": [
+        "-y",
+        "@upstash/context7-mcp",
+        "--api-key",
+        "${CONTEXT7_API_KEY}"
+      ]
     },
     "memory": {
       "type": "http",
       "url": "http://localhost:8765/mcp"
+    },
+    "family-hub": {
+      "type": "http",
+      "url": "https://hub.alpacasoft.dev/mcp",
+      "headers": {
+        "Authorization": "!awk -F= '$1 == \"FAMILY_HUB_PAT\" {print \"Bearer \" $2}' /Users/will.mitchell/family-hub/.env"
+      }
+    },
+    "spotify": {
+      "type": "stdio",
+      "command": "/bin/zsh",
+      "args": [
+        "-fc",
+        "set -a; source \"$HOME/.env\"; exec uvx --with mcp==1.27.0 --from git+https://github.com/llyfn/spotify-mcp@872dc921eb9a286f52fc215e6c4c0652c5110550 mcp-server-spotify"
+      ],
+      "env": {
+        "SPOTIFY_REDIRECT_URI": "http://127.0.0.1:8888/callback"
+      }
     }
   }
 }

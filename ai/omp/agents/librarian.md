@@ -11,7 +11,7 @@ tools:
   - ast_grep
   - yield
 model: 
-  - pi/smol
+  - "@smol"
 thinkingLevel: minimal
 output: 
   properties: 
